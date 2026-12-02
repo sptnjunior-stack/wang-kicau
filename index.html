@@ -674,6 +674,59 @@ button.sstat.paid:hover{filter:brightness(.97)}
 .pnet{display:flex; justify-content:space-between; gap:10px; padding-top:10px; font-weight:700}
 .evdel{margin:0 18px 4px; padding:12px 14px; border-radius:var(--r-sm); background:var(--owed-soft)}
 .evdel-b{display:flex; gap:8px; flex-wrap:wrap}
+
+/* ===== Split & Settle redesign ===== */
+.sechead.nowrap{flex-wrap:nowrap; align-items:flex-start}
+.settlehero{display:flex; gap:28px; align-items:flex-end; margin-top:14px; padding:14px 16px; border-radius:var(--r-sm); background:var(--owed-soft)}
+.settlehero .big{font-size:26px}
+.pairs{gap:10px}
+.pair{display:block; padding:0; overflow:hidden}
+.phead{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:14px 14px 10px}
+.pav{display:inline-flex; align-items:center; gap:2px; color:var(--muted)}
+.pav .av{width:32px; height:32px; font-size:12px}
+.parr{flex:none}
+.pn{display:flex; flex-direction:column; min-width:0}
+.pnames{font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pair .pairamt{font-size:18px; white-space:nowrap}
+.pfoot{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 14px 12px 58px}
+.pfoot .pmore{border:0; background:none; padding:6px 0; font:inherit; font-size:13px; cursor:pointer}
+.pair.open .pmore svg{transform:rotate(180deg)}
+.pair .pdetail{margin:0 14px 12px; grid-column:auto}
+.rtrow{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line)}
+.hist .rtrow:last-child{border-bottom:0}
+.hist > div.rtrow{display:grid}
+.rtmain{display:flex; flex-direction:column; min-width:0}
+.rtmain .small{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rtn{font-size:14px}
+.rtamt{font-weight:700; white-space:nowrap}
+.ballist{display:none}
+@media (max-width:720px){
+  .copybtn{width:38px; height:38px; min-height:38px; padding:0; border-radius:50%}
+  .copybtn .lbl{display:none}
+  .settlehero{gap:18px; justify-content:space-between}
+  .settlehero .big{font-size:24px}
+  .phead{grid-template-columns:auto minmax(0,1fr); grid-template-areas:"av amt" "av names"; row-gap:2px; padding:12px 12px 8px}
+  .phead .pav{grid-area:av; flex-direction:column; gap:0; align-self:start}
+  .phead .pav .parr{transform:rotate(90deg); margin:1px 0}
+  .phead .pav .av{width:28px; height:28px; font-size:11px}
+  .phead .pairamt{grid-area:amt; font-size:20px}
+  .phead .pn{grid-area:names}
+  .pnames{white-space:normal}
+  .pfoot{padding:0 12px 12px 52px}
+  .pfoot .btn{min-height:36px}
+  .pair .pdetail{margin:0 12px 12px}
+  .prow{grid-template-columns:minmax(0,1fr) auto auto; gap:8px}
+  .prow .pamt{font-size:14px}
+  .prow .small{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+  .tbl-wrap{display:none}
+  .ballist{display:flex; flex-direction:column; margin-top:10px}
+  .balrow{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line)}
+  .balrow:last-child{border-bottom:0}
+  .balrow.hl{background:var(--accent-soft); border-radius:10px; padding-inline:8px}
+  .balmain{display:flex; flex-direction:column; min-width:0}
+  .balnet{display:flex; flex-direction:column; align-items:flex-end; font-weight:700}
+  .balnet .small{font-weight:500}
+}
 </style>
 <script src="assets/config.js"></script>
 </head>
@@ -1400,10 +1453,14 @@ function viewSettle(){
       <div class="pnet"><span>Net: ${esc(mname(p.from))} pays ${esc(mname(p.to))}</span><span class="num">${esc(rp(p.amount))}</span></div>
       ${p.offset?`<p class="small muted" style="margin:6px 0 0">Amounts with − are what ${esc(mname(p.to))} owes ${esc(mname(p.from))}; they're subtracted.</p>`:""}</div>`;};
   const pairHTML=P.length?P.map(p=>{const k=p.a+"|"+p.b;const open=S.openPairs.has(k);return `<div class="pair ${open?"open":""}">
-      <div class="phead" data-act="pair-toggle" data-id="${esc(k)}" role="button" tabindex="0" aria-expanded="${open}"><div class="pairwho">${av(p.from)}<b>${esc(mname(p.from))}</b><span class="arrow">pays →</span>${av(p.to)}<b>${esc(mname(p.to))}</b></div>
-      <div class="small muted pmeta">From ${p.n} expense${p.n>1?"s":""}${p.offset?` · ${esc(rp(p.offset))} offset both ways`:""} · <span class="pmore">${open?"Hide details":"See details"}<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
-      <div class="pairright"><div class="pairamt num">${p.amount?esc(rp(p.amount)):"Even"}</div>
-      ${S.readOnly?"":`<button class="btn sm primary" data-act="settle" data-a="${esc(p.a)}" data-b="${esc(p.b)}">${p.amount?"Mark transferred":"Clear both"}</button>`}</div>
+      <div class="phead" data-act="pair-toggle" data-id="${esc(k)}" role="button" tabindex="0" aria-expanded="${open}">
+        <span class="pav">${av(p.from)}<svg class="parr" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${av(p.to)}</span>
+        <span class="pn"><span class="pnames"><b>${esc(mname(p.from))}</b><span class="muted"> pays </span><b>${esc(mname(p.to))}</b></span>
+          <span class="small muted">${p.n} expense${p.n>1?"s":""}${p.offset?` · ${esc(rp(p.offset))} offset`:""}</span></span>
+        <span class="pairamt num">${p.amount?esc(rp(p.amount)):"Even"}</span>
+      </div>
+      <div class="pfoot"><button class="pmore" data-act="pair-toggle" data-id="${esc(k)}">${open?"Hide details":"See details"}<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        ${S.readOnly?"":`<button class="btn sm primary" data-act="settle" data-a="${esc(p.a)}" data-b="${esc(p.b)}">${p.amount?"Mark transferred":"Clear both"}</button>`}</div>
       ${open?pairDetail(p):""}
     </div>`;}).join("")
     :`<div class="empty" style="padding:24px 8px"><span class="pill paid" style="font-size:14px"><span class="dot"></span>All settled</span><p class="muted small">Nobody owes anything${filtersActive()?" in this view":""}.</p></div>`;
@@ -1415,14 +1472,14 @@ function viewSettle(){
       <td class="num ${net>0?"pos":net<0?"neg":""}">${net>0?"+":net<0?"−":""}${esc(rp(Math.abs(net)))}</td></tr>`;}).join("");
   const hist=[];list.forEach(x=>shareList(x).forEach(s=>{if(s.mid!==x.paidBy&&s.paid&&s.amount>0)hist.push({x,s});}));
   hist.sort((a,b)=>(b.s.paidAt||"").localeCompare(a.s.paidAt||""));
-  const histHTML=hist.length?hist.slice(0,12).map(h=>`<div><span>${esc(mname(h.s.mid))} → ${esc(mname(h.x.paidBy))} <span class="muted small">· ${esc(h.x.desc||h.x.cat)}${h.s.paidAt?" · "+esc(fmtShort(h.s.paidAt)):""}</span></span><span class="num pos">${esc(rp(h.s.amount))}</span></div>`).join("")
+  const histHTML=hist.length?hist.slice(0,12).map(h=>`<div class="rtrow">${av(h.s.mid,"sm")}<span class="rtmain"><span class="rtn"><b>${esc(mname(h.s.mid))}</b> → <b>${esc(mname(h.x.paidBy))}</b></span><span class="small muted">${esc(h.x.desc||h.x.cat)}${h.s.paidAt?" · "+esc(fmtShort(h.s.paidAt)):""}</span></span><span class="num pos rtamt">${esc(rp(h.s.amount))}</span></div>`).join("")
     :`<p class="muted small">Transfers you mark will show here.</p>`;
   const totalOwed=P.reduce((a,p)=>a+p.amount,0);
   return `<div class="grid2">
     <div class="card">
-      <div class="sechead"><div><h2>Who pays whom</h2><p class="small muted" style="margin:2px 0 0">${esc(ctxLabel())} · debts between each pair are netted</p></div>
-      ${P.length?`<button class="btn sm" data-act="copy">Copy summary</button>`:""}</div>
-      ${P.length?`<div class="strip" style="margin-top:12px"><div><div class="label">Total to transfer</div><div class="big num" style="color:var(--owed)">${esc(rp(totalOwed))}</div></div><div><div class="label">Transfers</div><div class="big num">${P.filter(p=>p.amount).length}</div></div></div>`:""}
+      <div class="sechead nowrap"><div style="min-width:0"><h2>Who pays whom</h2><p class="small muted" style="margin:2px 0 0">${esc(ctxLabel())} · netted per pair</p></div>
+      ${P.length?`<button class="btn sm copybtn" data-act="copy" aria-label="Copy summary"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 5V3.5A1.5 1.5 0 009.5 2h-6A1.5 1.5 0 002 3.5v6A1.5 1.5 0 003.5 11H5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="lbl">Copy summary</span></button>`:""}</div>
+      ${P.length?`<div class="settlehero"><div><div class="label">Total to transfer</div><div class="big num" style="color:var(--owed)">${esc(rp(totalOwed))}</div></div><div class="shn"><div class="label">Transfers</div><div class="big num">${P.filter(p=>p.amount).length}</div></div></div>`:""}
       <div class="pairs">${pairHTML}</div>
       <div id="copy-slot"></div>
     </div>
@@ -1430,6 +1487,7 @@ function viewSettle(){
   </div>
   <div class="card"><h2>Balances by person</h2><p class="small muted" style="margin:2px 0 0">Paid = bills they covered. Share = what they consumed. Owes / gets back = unpaid shares.</p>
     <div class="tbl-wrap"><table><thead><tr><th>Person</th><th>Paid</th><th>Share</th><th>Owes</th><th>Gets back</th><th>Net</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="ballist">${S.members.map(m=>{const b=B[m.id];const net=b.gets-b.owes;return `<div class="balrow ${S.f.person===m.id?"hl":""}">${av(m.id)}<span class="balmain"><b>${esc(m.name)}</b><span class="small muted">Paid ${esc(rpc(b.paid))} · Share ${esc(rpc(b.share))}</span></span><span class="balnet num ${net>0?"pos":net<0?"neg":""}">${net>0?"+":net<0?"−":""}${esc(rp(Math.abs(net)))}<span class="small muted">${net>0?"gets back":net<0?"owes":"even"}</span></span></div>`;}).join("")}</div>
   </div>`;
 }
 
@@ -2060,7 +2118,7 @@ document.addEventListener("click",async e=>{
     case "status":S.status=id;renderAll();break;
     case "groupby":S.groupBy=id;persist();renderAll();break;
     case "trend":S.trend=id;persist();renderAll();break;
-    case "pair-toggle":if(e.target.closest("button"))return;S.openPairs.has(id)?S.openPairs.delete(id):S.openPairs.add(id);renderAll();break;
+    case "pair-toggle":{const bt=e.target.closest("button");if(bt&&bt!==t)return;}S.openPairs.has(id)?S.openPairs.delete(id):S.openPairs.add(id);renderAll();break;
     case "ev-del-ask":{const ev=evt(id);if(ev)openEventForm(ev,{confirmDel:true});break;}
     case "ev-del-keep":case "ev-del-all":{const ev=evt(id);if(!ev)break;const xs=S.expenses.filter(x=>x.eventId===id);closeModal();
       for(const x of xs){if(a==="ev-del-all"){await remove("expenses",x.id);logAct("delete",{eid:x.id,desc:x.desc,amount:x.amount});}else await patch("expenses",x.id,{eventId:"",updatedAt:Date.now()});}
